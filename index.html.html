@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Krum. — Stir it. Sip it. Krum it.</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+:root {
+  --dark: #1a2d1e;
+  --darker: #0f1a10;
+  --green: #2d4a2f;
+  --tan: #c8a97e;
+  --tan-light: #e8d5b8;
+  --cream: #f2ead8;
+  --white: #fff;
+  --accent: #8fb87a;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: 'DM Sans', sans-serif; background: var(--darker); color: var(--cream); overflow-x: hidden; cursor: none; }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--darker); }
+::-webkit-scrollbar-thumb { background: var(--tan); border-radius: 2px; }
+
+/* ── CUSTOM CURSOR ── */
+#cursor {
+  position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999;
+  transform: translate(-50%, -50%);
+  transition: transform 0.08s ease;
+}
+#cursor-ring {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1.5px solid rgba(200,169,126,0.6);
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  transition: width 0.2s, height 0.2s, border-color 0.2s;
+}
+#cursor-crumb {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--tan);
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  transition: width 0.2s, height 0.2s, background 0.2s;
+}
+#cursor-trail {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 11px; color: var(--tan); font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 1px; white-space: nowrap; opacity: 0;
+  transition: opacity 0.2s;
+}
+body.hovering #cursor-ring { width: 56px; height: 56px; border-color: var(--tan); }
+body.hovering #cursor-crumb { width: 6px; height: 6px; background: var(--accent); }
+body.hovering #cursor-trail { opacity: 1; top: 130%; }
+body.clicking #cursor-crumb { width: 16px; height: 16px; background: var(--tan); }
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 48px;
+  background: rgba(15,26,16,0.9);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(200,169,126,0.12);
+}
+.nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.nav-logo-svg { height: 38px; width: auto; }
+.nav-links { display: flex; gap: 32px; list-style: none; align-items: center; }
+.nav-links a {
+  color: var(--tan-light); text-decoration: none; font-size: 12px;
+  font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--tan); }
+.nav-cta {
+  background: var(--tan) !important; color: var(--darker) !important;
+  padding: 10px 22px; border-radius: 2px; font-weight: 700 !important;
+}
+.nav-cta:hover { background: var(--tan-light) !important; }
+
+/* Cart icon */
+.cart-btn {
+  position: relative; background: rgba(200,169,126,0.12);
+  border: 1px solid rgba(200,169,126,0.25); border-radius: 2px;
+  padding: 9px 14px; cursor: pointer; display: flex; align-items: center; gap: 8px;
+  color: var(--tan); font-size: 13px; font-weight: 600; font-family: 'DM Sans', sans-serif;
+  transition: all 0.2s; letter-spacing: 0.5px;
+}
+.cart-btn:hover { background: rgba(200,169,126,0.2); border-color: var(--tan); }
+.cart-count {
+  background: var(--tan); color: var(--darker);
+  width: 18px; height: 18px; border-radius: 50%;
+  font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  position: absolute; top: -6px; right: -6px;
+}
+
+/* ── CART DRAWER ── */
+.cart-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 900;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+.cart-overlay.open { opacity: 1; pointer-events: all; }
+.cart-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 420px; max-width: 95vw;
+  background: var(--dark); z-index: 901;
+  transform: translateX(100%); transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+  display: flex; flex-direction: column;
+  border-left: 1px solid rgba(200,169,126,0.15);
+}
+.cart-drawer.open { transform: translateX(0); }
+.cart-header {
+  padding: 24px 28px; border-bottom: 1px solid rgba(200,169,126,0.12);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.cart-title { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 2px; color: var(--tan-light); }
+.cart-close {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(200,169,126,0.1); border: none; cursor: pointer;
+  color: var(--tan); font-size: 18px; display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s;
+}
+.cart-close:hover { background: rgba(200,169,126,0.25); }
+.cart-items { flex: 1; overflow-y: auto; padding: 20px 28px; display: flex; flex-direction: column; gap: 16px; }
+.cart-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100%; gap: 16px; color: rgba(232,213,184,0.35);
+}
+.cart-empty-icon { font-size: 56px; }
+.cart-empty p { font-size: 14px; text-align: center; }
+.cart-item {
+  display: flex; gap: 14px; align-items: flex-start;
+  background: rgba(200,169,126,0.05); border: 1px solid rgba(200,169,126,0.1);
+  border-radius: 4px; padding: 14px;
+}
+.cart-item-img {
+  width: 56px; height: 56px; border-radius: 4px;
+  background: rgba(200,169,126,0.1); display: flex; align-items: center; justify-content: center;
+  font-size: 28px; flex-shrink: 0;
+}
+.cart-item-info { flex: 1; }
+.cart-item-name { font-weight: 600; font-size: 14px; color: var(--tan-light); margin-bottom: 3px; }
+.cart-item-variant { font-size: 11px; color: rgba(232,213,184,0.4); margin-bottom: 8px; }
+.cart-item-row { display: flex; align-items: center; justify-content: space-between; }
+.cart-item-price { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: var(--tan); }
+.qty-ctrl { display: flex; align-items: center; gap: 8px; }
+.qty-btn {
+  width: 26px; height: 26px; border-radius: 2px;
+  background: rgba(200,169,126,0.15); border: 1px solid rgba(200,169,126,0.2);
+  color: var(--tan); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s;
+}
+.qty-btn:hover { background: rgba(200,169,126,0.3); }
+.qty-num { font-size: 14px; font-weight: 600; color: var(--cream); min-width: 20px; text-align: center; }
+.remove-btn { background: none; border: none; color: rgba(232,213,184,0.3); cursor: pointer; font-size: 16px; padding: 4px; transition: color 0.2s; }
+.remove-btn:hover { color: #ef4444; }
+.cart-footer { padding: 20px 28px; border-top: 1px solid rgba(200,169,126,0.12); }
+.cart-subtotal { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.cart-subtotal span { font-size: 13px; color: rgba(232,213,184,0.5); }
+.cart-subtotal strong { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--tan); }
+.cart-checkout {
+  display: block; width: 100%; background: var(--tan); color: var(--darker);
+  text-align: center; padding: 16px; font-size: 13px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; border: none; border-radius: 2px;
+  cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.2s; margin-top: 14px;
+}
+.cart-checkout:hover { background: var(--tan-light); }
+.cart-continue {
+  display: block; width: 100%; background: transparent; color: rgba(232,213,184,0.5);
+  text-align: center; padding: 12px; font-size: 12px; font-weight: 500;
+  letter-spacing: 1px; text-transform: uppercase; border: none; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; transition: color 0.2s; margin-top: 6px;
+}
+.cart-continue:hover { color: var(--tan-light); }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh; background: var(--dark);
+  display: flex; flex-direction: column; justify-content: center;
+  position: relative; overflow: hidden; padding: 120px 48px 80px;
+}
+.hero-bg {
+  position: absolute; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 60% 80% at 75% 50%, rgba(45,74,47,0.6) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 60% at 20% 80%, rgba(200,169,126,0.06) 0%, transparent 60%);
+}
+/* Cutlery SVG background pattern */
+.hero-cutlery-bg {
+  position: absolute; right: 0; top: 0; bottom: 0; width: 55%;
+  z-index: 1; display: flex; align-items: center; justify-content: center;
+  opacity: 0.12;
+}
+.hero-cutlery-bg svg { width: 100%; height: 100%; }
+.hero-product-float {
+  position: absolute; right: 5%; top: 50%; transform: translateY(-50%);
+  z-index: 2; width: 42%; max-width: 520px;
+}
+.hero-product-float img {
+  width: 100%; border-radius: 8px;
+  filter: drop-shadow(0 30px 60px rgba(0,0,0,0.6));
+  animation: floatImg 4s ease-in-out infinite;
+}
+@keyframes floatImg {
+  0%,100% { transform: translateY(0px) rotate(-2deg); }
+  50% { transform: translateY(-16px) rotate(0deg); }
+}
+.hero-content { position: relative; z-index: 3; max-width: 620px; }
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 11px; font-weight: 600; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 20px;
+}
+.hero-eyebrow::before { content: ''; display: block; width: 28px; height: 1px; background: var(--accent); }
+.hero h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(68px, 9.5vw, 140px);
+  line-height: 0.92; letter-spacing: 2px; color: var(--tan-light); margin-bottom: 8px;
+}
+.hero h1 em { font-family: 'Playfair Display', serif; font-style: italic; color: var(--tan); font-size: 0.85em; }
+.hero-tagline {
+  font-size: clamp(15px, 1.8vw, 20px); color: rgba(232,213,184,0.65);
+  margin: 20px 0 36px; font-weight: 300; line-height: 1.6; max-width: 460px;
+}
+.hero-tagline strong { color: var(--tan); font-weight: 600; }
+.hero-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+.btn-primary {
+  background: var(--tan); color: var(--darker);
+  padding: 16px 34px; font-size: 12px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; text-decoration: none;
+  border-radius: 2px; transition: all 0.2s; border: 2px solid var(--tan);
+}
+.btn-primary:hover { background: transparent; color: var(--tan); }
+.btn-outline {
+  background: transparent; color: var(--tan-light);
+  padding: 16px 34px; font-size: 12px; font-weight: 600;
+  letter-spacing: 2px; text-transform: uppercase; text-decoration: none;
+  border-radius: 2px; border: 2px solid rgba(232,213,184,0.25); transition: all 0.2s;
+}
+.btn-outline:hover { border-color: var(--tan-light); }
+.hero-stats {
+  position: absolute; right: 48px; bottom: 60px;
+  display: flex; gap: 44px; z-index: 3;
+}
+.stat { text-align: right; }
+.stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 44px; color: var(--tan); line-height: 1; }
+.stat-label { font-size: 10px; color: rgba(232,213,184,0.4); letter-spacing: 1.5px; text-transform: uppercase; }
+
+/* ── MARQUEE ── */
+.marquee-wrap { background: var(--tan); padding: 13px 0; overflow: hidden; white-space: nowrap; }
+.marquee-track { display: inline-block; animation: marquee 24s linear infinite; }
+.marquee-track span { font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 4px; color: var(--darker); margin: 0 28px; }
+.marquee-track .dot { color: var(--green); margin: 0 6px; }
+@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+/* ── SECTIONS ── */
+section { padding: 96px 48px; }
+.section-label {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 10px; font-weight: 700; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 14px;
+}
+.section-label::before { content: ''; display: block; width: 22px; height: 1px; background: var(--accent); }
+.section-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(44px, 6vw, 84px); line-height: 0.95;
+  letter-spacing: 2px; color: var(--tan-light); margin-bottom: 14px;
+}
+
+/* ── PROBLEM ── */
+#problem {
+  background: var(--darker); display: grid;
+  grid-template-columns: 1fr 1fr; gap: 80px; align-items: center;
+  position: relative; overflow: hidden;
+}
+#problem::before {
+  content: '120B'; position: absolute; right: -40px; top: 50%;
+  transform: translateY(-50%);
+  font-family: 'Bebas Neue', sans-serif; font-size: 220px;
+  color: rgba(200,169,126,0.04); pointer-events: none; line-height: 1;
+}
+.big-stat { font-family: 'Bebas Neue', sans-serif; font-size: clamp(80px,12vw,160px); line-height: 0.9; color: var(--tan); display: block; }
+.big-stat-sub { font-size: 15px; color: rgba(232,213,184,0.55); margin-top: 14px; line-height: 1.7; max-width: 340px; }
+.problem-cards { display: flex; flex-direction: column; gap: 16px; }
+.problem-card {
+  border: 1px solid rgba(200,169,126,0.12); border-radius: 4px; padding: 22px 26px;
+  background: rgba(200,169,126,0.03); transition: all 0.2s; position: relative; overflow: hidden;
+}
+.problem-card:hover { border-color: rgba(200,169,126,0.35); background: rgba(200,169,126,0.06); transform: translateX(4px); }
+.problem-card-title { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 2px; color: var(--tan); margin-bottom: 6px; }
+.problem-card p { font-size: 13px; color: rgba(232,213,184,0.6); line-height: 1.6; }
+
+/* ── PRODUCTS ── */
+#products {
+  background: var(--dark);
+  position: relative; overflow: hidden;
+}
+/* Faded cutlery images in background */
+#products::before {
+  content: '';
+  position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    url('https://images.unsplash.com/photo-1606787366850-de6330128bfc?w=1600&q=60') center/cover no-repeat;
+  opacity: 0.04;
+}
+.products-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 56px; flex-wrap: wrap; gap: 24px; position: relative; z-index: 1; }
+.products-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 20px; position: relative; z-index: 1; }
+.product-card {
+  background: var(--green); border-radius: 6px; overflow: hidden;
+  border: 1px solid rgba(200,169,126,0.1); transition: all 0.3s; cursor: pointer;
+}
+.product-card:hover { transform: translateY(-8px); border-color: rgba(200,169,126,0.4); box-shadow: 0 24px 48px rgba(0,0,0,0.5); }
+.product-img {
+  height: 210px; overflow: hidden; position: relative;
+  background: linear-gradient(135deg, rgba(15,26,16,0.6), rgba(45,74,47,0.3));
+}
+.product-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+.product-card:hover .product-img img { transform: scale(1.07); }
+.product-img-fallback {
+  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  font-size: 68px; background: linear-gradient(135deg, rgba(200,169,126,0.08), rgba(45,74,47,0.4));
+}
+.product-body { padding: 18px 20px; }
+.product-name { font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 2px; color: var(--tan-light); margin-bottom: 5px; }
+.product-desc { font-size: 12px; color: rgba(232,213,184,0.55); line-height: 1.6; margin-bottom: 12px; }
+.product-flavors { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 14px; }
+.flavor-tag { font-size: 9px; font-weight: 700; letter-spacing: 1px; padding: 3px 9px; border-radius: 2px; background: rgba(200,169,126,0.1); color: var(--tan); text-transform: uppercase; }
+.product-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(200,169,126,0.1); padding-top: 14px; }
+.product-price { font-family: 'Bebas Neue', sans-serif; font-size: 26px; color: var(--tan); }
+.product-price small { font-family: 'DM Sans', sans-serif; font-size: 10px; color: rgba(232,213,184,0.35); display: block; }
+.add-btn {
+  background: var(--tan); color: var(--darker); border: none; padding: 9px 18px;
+  font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  border-radius: 2px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+}
+.add-btn:hover { background: var(--tan-light); transform: scale(1.04); }
+
+/* ── NUTRITION FACTS SECTION ── */
+#nutrition {
+  background: var(--cream); color: var(--darker);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center;
+  position: relative; overflow: hidden;
+}
+#nutrition .section-label { color: var(--green); }
+#nutrition .section-label::before { background: var(--green); }
+#nutrition .section-title { color: var(--darker); }
+#nutrition p.sub { font-size: 15px; color: rgba(15,26,16,0.65); line-height: 1.8; margin-top: 14px; max-width: 420px; }
+/* Nutrition Label styled like real food packaging */
+.nutrition-label {
+  background: #fff; border: 2px solid #000; padding: 0; max-width: 340px;
+  font-family: 'DM Sans', sans-serif;
+}
+.nut-header { padding: 8px 12px; border-bottom: 10px solid #000; }
+.nut-header h2 { font-size: 40px; font-weight: 900; line-height: 1; color: #000; letter-spacing: -1px; }
+.nut-header p { font-size: 12px; color: #000; margin-top: 2px; }
+.nut-serving { padding: 6px 12px; border-bottom: 4px solid #000; font-size: 12px; color: #000; font-weight: 600; }
+.nut-calories { padding: 4px 12px 6px; border-bottom: 4px solid #000; display: flex; align-items: flex-end; justify-content: space-between; }
+.nut-calories-label { font-size: 12px; font-weight: 700; color: #000; }
+.nut-calories-num { font-size: 52px; font-weight: 900; color: #000; line-height: 1; }
+.nut-row { padding: 3px 12px; display: flex; justify-content: space-between; border-bottom: 1px solid #aaa; font-size: 12px; color: #000; }
+.nut-row.thick { border-bottom: 4px solid #000; }
+.nut-row.indent { padding-left: 28px; }
+.nut-row strong { font-weight: 700; }
+.nut-footer { padding: 8px 12px; font-size: 11px; color: #000; line-height: 1.6; }
+.nut-ingredients { padding: 0 12px 10px; font-size: 11px; color: #000; line-height: 1.6; border-top: 2px solid #000; }
+.nut-ingredients strong { font-weight: 700; }
+
+/* ── PACKAGING / MOCKUP SHOWCASE ── */
+#packaging {
+  background: var(--darker);
+  position: relative; overflow: hidden;
+}
+.packaging-bg {
+  position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(45,74,47,0.3) 0%, transparent 70%);
+}
+.packaging-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px;
+  position: relative; z-index: 1; margin-top: 56px;
+}
+.pack-card {
+  border-radius: 8px; overflow: hidden; position: relative;
+  border: 1px solid rgba(200,169,126,0.1); transition: all 0.3s; cursor: pointer;
+}
+.pack-card:hover { transform: scale(1.03); border-color: rgba(200,169,126,0.4); box-shadow: 0 28px 56px rgba(0,0,0,0.6); }
+.pack-card img { width: 100%; height: 280px; object-fit: cover; display: block; }
+.pack-card-overlay {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: linear-gradient(to top, rgba(15,26,16,0.95) 0%, transparent 100%);
+  padding: 28px 20px 20px;
+}
+.pack-card-name { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; color: var(--tan-light); margin-bottom: 4px; }
+.pack-card-desc { font-size: 12px; color: rgba(232,213,184,0.6); }
+
+/* ── WHO WE SERVE ── */
+#who { background: var(--darker); }
+.who-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; background: rgba(200,169,126,0.08); border: 1px solid rgba(200,169,126,0.08); border-radius: 4px; overflow: hidden; margin-top: 56px; }
+.who-card { background: var(--dark); padding: 36px 28px; transition: background 0.25s; }
+.who-card:hover { background: var(--green); }
+.who-num { font-family: 'Bebas Neue', sans-serif; font-size: 56px; color: rgba(200,169,126,0.12); line-height: 1; margin-bottom: 10px; }
+.who-icon { font-size: 28px; margin-bottom: 14px; display: block; }
+.who-title { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 2px; color: var(--tan-light); margin-bottom: 10px; }
+.who-desc { font-size: 13px; color: rgba(232,213,184,0.55); line-height: 1.7; margin-bottom: 18px; }
+.who-tag { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; padding: 3px 10px; border: 1px solid rgba(200,169,126,0.25); color: var(--tan); border-radius: 2px; }
+
+/* ── SCIENCE ── */
+#science { background: var(--tan); color: var(--darker); }
+#science .section-label { color: var(--green); }
+#science .section-label::before { background: var(--green); }
+#science .section-title { color: var(--darker); }
+.science-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 2px; margin-top: 56px; background: rgba(15,26,16,0.08); }
+.science-card { background: rgba(15,26,16,0.04); padding: 36px 28px; transition: background 0.2s; }
+.science-card:hover { background: rgba(15,26,16,0.1); }
+.science-num { font-family: 'Bebas Neue', sans-serif; font-size: 72px; line-height: 1; color: var(--darker); opacity: 0.1; margin-bottom: 6px; }
+.science-stat { font-family: 'Bebas Neue', sans-serif; font-size: 48px; color: var(--darker); line-height: 1; margin-bottom: 6px; }
+.science-label { font-size: 12px; font-weight: 700; color: var(--green); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+.science-desc { font-size: 13px; color: rgba(15,26,16,0.65); line-height: 1.7; }
+
+/* ── COMPARISON ── */
+#comparison { background: var(--dark); overflow: hidden; }
+.comparison-table { width: 100%; border-collapse: collapse; margin-top: 56px; font-size: 13px; }
+.comparison-table th { padding: 18px 22px; text-align: center; font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 2px; border-bottom: 2px solid rgba(200,169,126,0.12); }
+.comparison-table th.fc { text-align: left; color: rgba(232,213,184,0.4); }
+.comparison-table th.kc { color: var(--tan); background: rgba(200,169,126,0.07); }
+.comparison-table th.bc { color: rgba(232,213,184,0.25); }
+.comparison-table td { padding: 16px 22px; text-align: center; border-bottom: 1px solid rgba(200,169,126,0.06); color: rgba(232,213,184,0.5); }
+.comparison-table td.fc { text-align: left; font-weight: 600; color: var(--cream); font-size: 12px; }
+.comparison-table td.kc { background: rgba(200,169,126,0.04); color: var(--accent); font-weight: 600; }
+.comparison-table tr:hover td { background: rgba(200,169,126,0.02); }
+.comparison-table tr:hover td.kc { background: rgba(200,169,126,0.09); }
+.chk { color: var(--accent); } .crs { color: rgba(232,213,184,0.2); }
+
+/* ── SHOP ── */
+#shop { background: var(--darker); }
+.shop-tabs { display: flex; gap: 2px; margin-bottom: 44px; background: rgba(200,169,126,0.06); border-radius: 4px; padding: 4px; width: fit-content; }
+.shop-tab { padding: 11px 26px; font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; border: none; background: transparent; color: rgba(232,213,184,0.45); border-radius: 2px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+.shop-tab.active { background: var(--tan); color: var(--darker); }
+.shop-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 22px; }
+.shop-card { border: 1px solid rgba(200,169,126,0.1); border-radius: 4px; padding: 28px; background: rgba(200,169,126,0.03); position: relative; overflow: hidden; transition: all 0.25s; }
+.shop-card:hover { border-color: rgba(200,169,126,0.3); transform: translateY(-4px); }
+.shop-card.featured { border-color: var(--tan); background: rgba(200,169,126,0.06); }
+.featured-badge { position: absolute; top: 0; right: 0; background: var(--tan); color: var(--darker); font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; padding: 6px 12px; border-bottom-left-radius: 4px; }
+.shop-card-icon { font-size: 36px; margin-bottom: 18px; display: block; }
+.shop-card-name { font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: 2px; color: var(--tan-light); margin-bottom: 7px; }
+.shop-card-sub { font-size: 13px; color: rgba(232,213,184,0.45); margin-bottom: 22px; line-height: 1.6; }
+.shop-price { font-family: 'Bebas Neue', sans-serif; font-size: 48px; color: var(--tan); line-height: 1; margin-bottom: 4px; }
+.shop-price-note { font-size: 11px; color: rgba(232,213,184,0.35); margin-bottom: 22px; }
+.shop-features { margin-bottom: 22px; display: flex; flex-direction: column; gap: 7px; }
+.shop-feature { font-size: 12px; color: rgba(232,213,184,0.65); display: flex; gap: 9px; }
+.shop-feature::before { content: '✓'; color: var(--accent); flex-shrink: 0; font-weight: 700; }
+.shop-btn { display: block; width: 100%; background: var(--tan); color: var(--darker); text-align: center; padding: 15px; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; text-decoration: none; border-radius: 2px; border: 2px solid var(--tan); transition: all 0.2s; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+.shop-btn:hover { background: transparent; color: var(--tan); }
+.shop-btn.outline { background: transparent; color: var(--tan); }
+.shop-btn.outline:hover { background: var(--tan); color: var(--darker); }
+
+/* ── MISSION ── */
+#mission { background: var(--dark); text-align: center; padding: 120px 48px; position: relative; overflow: hidden; }
+.mission-bg { position: absolute; inset: 0; font-family: 'Bebas Neue', sans-serif; font-size: 260px; color: rgba(200,169,126,0.03); display: flex; align-items: center; justify-content: center; pointer-events: none; letter-spacing: -10px; }
+.mission-content { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; }
+.mission-content .section-label { justify-content: center; }
+.mission-content .section-label::before { display: none; }
+.mission-quote { font-family: 'Playfair Display', serif; font-size: clamp(22px,3.2vw,38px); color: var(--cream); line-height: 1.4; font-style: italic; margin: 28px 0; }
+.mission-quote em { color: var(--tan); font-style: normal; }
+.mission-stats { display: flex; gap: 56px; justify-content: center; margin-top: 56px; flex-wrap: wrap; }
+.m-stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 60px; color: var(--tan); line-height: 1; }
+.m-stat-label { font-size: 11px; color: rgba(232,213,184,0.45); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px; }
+
+/* ── CONTACT ── */
+#contact { background: var(--tan); padding: 96px 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: start; }
+#contact .section-label { color: rgba(15,26,16,0.45); }
+#contact .section-label::before { background: rgba(15,26,16,0.45); }
+#contact .section-title { color: var(--darker); }
+.contact-sub { font-size: 15px; color: rgba(15,26,16,0.6); line-height: 1.8; margin-top: 16px; }
+.contact-info { margin-top: 36px; display: flex; flex-direction: column; gap: 14px; }
+.contact-item { display: flex; gap: 14px; align-items: center; }
+.contact-item-icon { width: 42px; height: 42px; background: rgba(15,26,16,0.09); border-radius: 2px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+.contact-item-label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(15,26,16,0.38); margin-bottom: 2px; }
+.contact-item-val { font-weight: 600; color: var(--darker); font-size: 14px; }
+.contact-form { display: flex; flex-direction: column; gap: 14px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(15,26,16,0.45); }
+.form-group input, .form-group select, .form-group textarea { background: rgba(15,26,16,0.07); border: 1.5px solid rgba(15,26,16,0.14); border-radius: 2px; padding: 13px 15px; font-size: 13px; color: var(--darker); font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--darker); }
+.form-group textarea { resize: none; min-height: 90px; }
+.form-group select option { background: var(--cream); }
+.form-submit { background: var(--darker); color: var(--tan); border: none; padding: 17px 28px; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; border-radius: 2px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; margin-top: 6px; }
+.form-submit:hover { background: var(--green); }
+
+/* ── FOOTER ── */
+footer { background: #080f09; padding: 64px 48px 32px; border-top: 1px solid rgba(200,169,126,0.08); }
+.footer-top { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 56px; margin-bottom: 48px; }
+.footer-brand p { font-size: 13px; color: rgba(232,213,184,0.4); line-height: 1.8; margin-top: 14px; max-width: 280px; }
+.footer-col-title { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--tan); margin-bottom: 18px; }
+.footer-links { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+.footer-links a { font-size: 13px; color: rgba(232,213,184,0.4); text-decoration: none; transition: color 0.2s; }
+.footer-links a:hover { color: var(--tan); }
+.social-links { display: flex; gap: 10px; margin-top: 20px; }
+.social-link {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: rgba(200,169,126,0.08); border: 1px solid rgba(200,169,126,0.15);
+  display: flex; align-items: center; justify-content: center;
+  color: rgba(232,213,184,0.5); text-decoration: none; font-size: 15px;
+  transition: all 0.2s;
+}
+.social-link:hover { background: rgba(200,169,126,0.2); border-color: var(--tan); color: var(--tan); transform: translateY(-2px); }
+.footer-bottom { border-top: 1px solid rgba(200,169,126,0.07); padding-top: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.footer-bottom p { font-size: 11px; color: rgba(232,213,184,0.25); }
+.fssai-badge { display: flex; align-items: center; gap: 8px; background: rgba(200,169,126,0.06); border: 1px solid rgba(200,169,126,0.12); border-radius: 2px; padding: 6px 12px; }
+.fssai-badge span { font-size: 10px; font-weight: 600; letter-spacing: 1px; color: rgba(232,213,184,0.35); }
+
+/* ── TOAST ── */
+#toast { position: fixed; bottom: 32px; right: 32px; background: var(--tan); color: var(--darker); padding: 15px 22px; border-radius: 4px; font-weight: 700; font-size: 13px; letter-spacing: 0.5px; transform: translateY(80px); opacity: 0; transition: all 0.3s; z-index: 999; font-family: 'DM Sans', sans-serif; max-width: 300px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp { from { opacity:0; transform:translateY(28px); } to { opacity:1; transform:translateY(0); } }
+.hero-content > * { animation: fadeUp 0.7s ease both; }
+.hero-eyebrow { animation-delay: 0.1s; }
+.hero h1 { animation-delay: 0.2s; }
+.hero-tagline { animation-delay: 0.35s; }
+.hero-btns { animation-delay: 0.48s; }
+
+/* ── IMAGE DIVIDERS ── */
+.img-divider {
+  height: 420px; position: relative; overflow: hidden;
+}
+.img-divider img { width: 100%; height: 100%; object-fit: cover; }
+.img-divider-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to right, rgba(15,26,16,0.85) 0%, rgba(15,26,16,0.3) 50%, transparent 100%);
+  display: flex; align-items: center; padding: 0 64px;
+}
+.img-divider-text { max-width: 500px; }
+.img-divider-text h2 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(40px,5vw,72px); color: var(--tan-light); line-height: 1; letter-spacing: 2px; margin-bottom: 12px; }
+.img-divider-text p { font-size: 15px; color: rgba(232,213,184,0.7); line-height: 1.7; }
+
+/* ── MOBILE ── */
+@media(max-width:900px) {
+  nav { padding: 14px 20px; }
+  .nav-links { display: none; }
+  section { padding: 64px 20px; }
+  .hero { padding: 96px 20px 56px; }
+  .hero-product-float { display: none; }
+  .hero-stats { position: static; margin-top: 40px; gap: 28px; }
+  #problem { grid-template-columns: 1fr; gap: 36px; }
+  .products-grid { grid-template-columns: 1fr 1fr; }
+  .who-grid { grid-template-columns: 1fr 1fr; }
+  .science-grid { grid-template-columns: 1fr; }
+  .shop-grid { grid-template-columns: 1fr; }
+  #contact { grid-template-columns: 1fr; }
+  #nutrition { grid-template-columns: 1fr; }
+  .footer-top { grid-template-columns: 1fr 1fr; gap: 28px; }
+  .packaging-grid { grid-template-columns: 1fr 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  .img-divider { height: 280px; }
+  .cart-drawer { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- CUSTOM CURSOR -->
+<div id="cursor">
+  <div id="cursor-ring"></div>
+  <div id="cursor-crumb"></div>
+  <div id="cursor-trail">KRUM</div>
+</div>
+
+<!-- CART OVERLAY + DRAWER -->
+<div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="cart-header">
+    <div class="cart-title">Your Cart 🛒</div>
+    <button class="cart-close" onclick="toggleCart()">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems">
+    <div class="cart-empty">
+      <div class="cart-empty-icon">🥄</div>
+      <p>Your cart is empty.<br>Add some edible cutlery!</p>
+    </div>
+  </div>
+  <div class="cart-footer">
+    <div class="cart-subtotal">
+      <span>Subtotal</span>
+      <strong id="cartTotal">₹0</strong>
+    </div>
+    <div style="font-size:11px;color:rgba(232,213,184,0.35);margin-bottom:4px">Shipping calculated at checkout · Free above ₹299</div>
+    <button class="cart-checkout" onclick="checkout()">Proceed to Checkout →</button>
+    <button class="cart-continue" onclick="toggleCart()">Continue Shopping</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <!-- Krum Logo SVG (from page 1 of PDF - tan colored Krum. wordmark) -->
+  <a href="#" class="nav-logo">
+    <svg class="nav-logo-svg" viewBox="0 0 200 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <text x="0" y="48" font-family="'Bebas Neue', sans-serif" font-size="58" fill="#c8a97e" letter-spacing="2">Kr</text>
+      <circle cx="108" cy="32" r="10" fill="#8fb87a"/>
+      <text x="118" y="48" font-family="'Bebas Neue', sans-serif" font-size="58" fill="#c8a97e" letter-spacing="2">m.</text>
+    </svg>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#products">Products</a></li>
+    <li><a href="#who">For Business</a></li>
+    <li><a href="#science">Our Science</a></li>
+    <li><a href="#shop">Shop</a></li>
+    <li><a href="#about" onclick="openAbout()">About Us</a></li>
+    <li><a href="#contact" class="nav-cta">Order Now</a></li>
+  </ul>
+  <button class="cart-btn" onclick="toggleCart()">
+    🛒 Cart
+    <span class="cart-count" id="cartCount">0</span>
+  </button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-cutlery-bg">
+    <svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+      <!-- spoon outline 1 -->
+      <g stroke="#c8a97e" stroke-width="3" fill="none" opacity="0.6">
+        <ellipse cx="200" cy="80" rx="35" ry="50"/>
+        <line x1="200" y1="130" x2="200" y2="520"/>
+        <ellipse cx="400" cy="80" rx="35" ry="50"/>
+        <line x1="400" y1="130" x2="400" y2="520"/>
+        <ellipse cx="600" cy="80" rx="35" ry="50"/>
+        <line x1="600" y1="130" x2="600" y2="520"/>
+        <!-- fork tines -->
+        <line x1="130" y1="60" x2="130" y2="200"/><line x1="145" y1="60" x2="145" y2="200"/>
+        <line x1="160" y1="60" x2="160" y2="200"/><line x1="175" y1="60" x2="175" y2="200"/>
+        <path d="M130 200 Q152 230 152 280 L152 520"/>
+      </g>
+    </svg>
+  </div>
+  <!-- Floating product image from page 12 - the Krum box mockup -->
+  <div class="hero-product-float">
+    <img src="https://images.unsplash.com/photo-1595351475754-8a661f03e7a7?w=800&q=80" alt="Krum Edible Cutlery"
+      onerror="this.style.display='none';this.parentElement.innerHTML='<div style=\'font-size:120px;text-align:center\'>🥄</div>'"/>
+  </div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">Made in Bengaluru · FSSAI Certified · India's #1 Edible Cutlery</div>
+    <h1>The Spoon<br>You <em>Eat.</em></h1>
+    <p class="hero-tagline">
+      <strong>Functionality of plastic. Taste of a cookie. Footprint of a leaf.</strong><br>
+      Engineered from sorghum (jowar) — zero waste, nutritious, vegan & crunchy delicious.
+    </p>
+    <div class="hero-btns">
+      <a href="#shop" class="btn-primary">Shop Now</a>
+      <a href="#who" class="btn-outline">Bulk / B2B Orders →</a>
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">25+</div><div class="stat-label">Mins Hot-Stable</div></div>
+    <div class="stat"><div class="stat-num">6M</div><div class="stat-label">Shelf Life</div></div>
+    <div class="stat"><div class="stat-num">0</div><div class="stat-label">Plastic. Ever.</div></div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-track">
+    <span>STIR IT</span><span class="dot">·</span><span>SIP IT</span><span class="dot">·</span><span>KRUM IT</span><span class="dot">·</span><span>DON'T WASTE IT</span><span class="dot">·</span><span>TASTE IT</span><span class="dot">·</span><span>ZERO WASTE</span><span class="dot">·</span><span>VEGAN</span><span class="dot">·</span><span>NON-GMO</span><span class="dot">·</span><span>MADE IN INDIA</span><span class="dot">·</span><span>FSSAI CERTIFIED</span><span class="dot">·</span>
+    <span>STIR IT</span><span class="dot">·</span><span>SIP IT</span><span class="dot">·</span><span>KRUM IT</span><span class="dot">·</span><span>DON'T WASTE IT</span><span class="dot">·</span><span>TASTE IT</span><span class="dot">·</span><span>ZERO WASTE</span><span class="dot">·</span><span>VEGAN</span><span class="dot">·</span><span>NON-GMO</span><span class="dot">·</span><span>MADE IN INDIA</span><span class="dot">·</span><span>FSSAI CERTIFIED</span><span class="dot">·</span>
+  </div>
+</div>
+
+<!-- PROBLEM -->
+<section id="problem">
+  <div>
+    <div class="section-label">The Problem</div>
+    <span class="big-stat">120B</span>
+    <p class="big-stat-sub">Plastic cutlery pieces discarded in India every year. 91% never recycled — too small, too contaminated.<br><br><strong style="color:var(--tan)">The alternatives? Even worse.</strong></p>
+  </div>
+  <div class="problem-cards">
+    <div class="problem-card"><div class="problem-card-title">🥤 Paper Straws</div><p>Dissolve in 5 minutes. Ruin the drink. Your reviews suffer. Customers remember the soggy straw, not the meal.</p></div>
+    <div class="problem-card"><div class="problem-card-title">🪵 Wooden Spoons</div><p>"Sawdust" aftertaste alters food flavour. Splinter risk. Premium desserts ruined by rough wooden texture.</p></div>
+    <div class="problem-card"><div class="problem-card-title">♻️ Bioplastic</div><p>Requires industrial composting facilities — unavailable in most Indian cities. Pure greenwashing.</p></div>
+    <div class="problem-card"><div class="problem-card-title">🧪 Regular Plastic</div><p>Hot soups and curries cause BPA & styrene to leach into food and your body. And it's now banned in India.</p></div>
+  </div>
+</section>
+
+<!-- IMAGE DIVIDER 1 — food/spoon background -->
+<div class="img-divider">
+  <img src="https://images.unsplash.com/photo-1547592180-85f173990554?w=1600&q=70" alt="Food with cutlery" onerror="this.style.background='var(--green)';this.style.display='block'"/>
+  <div class="img-divider-overlay">
+    <div class="img-divider-text">
+      <h2>The Spoon That<br>Ends The Meal.</h2>
+      <p>After your last bite — crunch into your spoon. Or toss it. It decomposes in 3 days, not 400 years.</p>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCTS -->
+<section id="products">
+  <div class="products-header">
+    <div>
+      <div class="section-label">Our Products</div>
+      <div class="section-title">Eat Your<br>Cutlery.</div>
+    </div>
+    <p style="max-width:300px;font-size:13px;color:rgba(232,213,184,0.55);line-height:1.8">Every piece engineered from sorghum. Crunchy. Nutritious. Vegan. Edible — or decomposes naturally in 3–5 days.</p>
+  </div>
+  <div class="products-grid">
+
+    <!-- Spoons — using real cutlery image -->
+    <div class="product-card">
+      <div class="product-img">
+        <img src="https://images.unsplash.com/photo-1606787366850-de6330128bfc?w=600&q=80" alt="Krum Edible Spoons"
+          onerror="this.parentElement.innerHTML='<div class=product-img-fallback>🥄</div>'"/>
+      </div>
+      <div class="product-body">
+        <div class="product-name">Edible Spoons</div>
+        <p class="product-desc">Hot-stable 25+ mins. Perfect for soups, sambar, ice cream & desserts.</p>
+        <div class="product-flavors">
+          <span class="flavor-tag">Vanilla</span><span class="flavor-tag">Strawberry</span>
+          <span class="flavor-tag">Plain</span><span class="flavor-tag">Cumin</span>
+        </div>
+        <div class="product-footer">
+          <div class="product-price">₹4.50<small>per spoon (bulk)</small></div>
+          <button class="add-btn" onclick="addToCart('Edible Spoons','₹4.50','🥄',4.5)">+ Add</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cutlery Set -->
+    <div class="product-card">
+      <div class="product-img">
+        <img src="https://images.unsplash.com/photo-1555243896-c709bfa0b564?w=600&q=80" alt="Krum Cutlery Set"
+          onerror="this.parentElement.innerHTML='<div class=product-img-fallback>🍴</div>'"/>
+      </div>
+      <div class="product-body">
+        <div class="product-name">Cutlery Set</div>
+        <p class="product-desc">Fork, spoon & knife — the full set. Ideal for restaurants and events.</p>
+        <div class="product-flavors">
+          <span class="flavor-tag">Black Pepper</span><span class="flavor-tag">Plain</span><span class="flavor-tag">Herb</span>
+        </div>
+        <div class="product-footer">
+          <div class="product-price">₹12<small>per set (bulk)</small></div>
+          <button class="add-btn" onclick="addToCart('Cutlery Set','₹12','🍴',12)">+ Add</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cups -->
+    <div class="product-card">
+      <div class="product-img">
+        <img src="https://images.unsplash.com/photo-1497515114629-f71d768fd07c?w=600&q=80" alt="Krum Edible Cups"
+          onerror="this.parentElement.innerHTML='<div class=product-img-fallback>☕</div>'"/>
+      </div>
+      <div class="product-body">
+        <div class="product-name">Edible Cups</div>
+        <p class="product-desc">Sip your chai. Then eat the cup. Zero packaging waste. Café-ready.</p>
+        <div class="product-flavors">
+          <span class="flavor-tag">Chocolate</span><span class="flavor-tag">Cinnamon</span><span class="flavor-tag">Plain</span>
+        </div>
+        <div class="product-footer">
+          <div class="product-price">₹8<small>per cup (bulk)</small></div>
+          <button class="add-btn" onclick="addToCart('Edible Cups','₹8','☕',8)">+ Add</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Straws -->
+    <div class="product-card">
+      <div class="product-img">
+        <img src="https://images.unsplash.com/photo-1593642634524-b40b5baae6bb?w=600&q=80" alt="Krum Straws"
+          onerror="this.parentElement.innerHTML='<div class=product-img-fallback>🥢</div>'"/>
+      </div>
+      <div class="product-body">
+        <div class="product-name">Straws & Chopsticks</div>
+        <p class="product-desc">Never soggy. Crunchy after your drink. The last straw you'll ever buy.</p>
+        <div class="product-flavors">
+          <span class="flavor-tag">Sesame</span><span class="flavor-tag">Plain</span><span class="flavor-tag">Ginger</span>
+        </div>
+        <div class="product-footer">
+          <div class="product-price">₹3.50<small>per piece (bulk)</small></div>
+          <button class="add-btn" onclick="addToCart('Straws & Chopsticks','₹3.50','🥢',3.5)">+ Add</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- PACKAGING MOCKUP (page 12 & 13 inspired) -->
+<section id="packaging" style="padding-top:0">
+  <div class="packaging-bg"></div>
+  <div style="position:relative;z-index:1">
+    <div class="section-label">Product Packaging</div>
+    <div class="section-title" style="max-width:600px">Sustainable.<br>Delicious. Crunchy.</div>
+  </div>
+  <div class="packaging-grid">
+    <div class="pack-card">
+      <img src="https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?w=700&q=80" alt="Krum Box Packaging"
+        onerror="this.style.background='var(--green)';this.style.height='280px'"/>
+      <div class="pack-card-overlay">
+        <div class="pack-card-name">Retail Box Pack</div>
+        <div class="pack-card-desc">8 servings · Vacuum sealed · 6 month shelf life</div>
+      </div>
+    </div>
+    <div class="pack-card">
+      <img src="https://images.unsplash.com/photo-1590779033100-9f60a05a013d?w=700&q=80" alt="Krum Spoons"
+        onerror="this.style.background='var(--dark)';this.style.height='280px'"/>
+      <div class="pack-card-overlay">
+        <div class="pack-card-name">Natural Sorghum Spoons</div>
+        <div class="pack-card-desc">Vanilla · Strawberry · Cumin · Plain flavours</div>
+      </div>
+    </div>
+    <div class="pack-card">
+      <img src="https://images.unsplash.com/photo-1563241527-3004b7be0reg?w=700&q=80" alt="Krum Bulk Pack"
+        onerror="this.style.background='var(--green)';this.style.height='280px'"/>
+      <div class="pack-card-overlay">
+        <div class="pack-card-name">Bulk B2B Packs</div>
+        <div class="pack-card-desc">500 to 10,000+ units · Custom branded available</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NUTRITION FACTS (page 12 inspired) -->
+<section id="nutrition">
+  <div>
+    <div class="section-label">Nutrition Facts</div>
+    <div class="section-title" style="color:var(--darker)">Food That's<br>Actually Food.</div>
+    <p class="sub">Unlike plastic that leaches BPA into your meal — every Krum spoon is nutritious, vegan, and non-GMO. Made from sorghum flour, rice flour, and sunflower oil. That's it.</p>
+    <div style="margin-top:32px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;gap:12px;align-items:center"><span style="font-size:20px">🌾</span><span style="font-size:13px;color:rgba(15,26,16,0.7)"><strong>Sorghum (Jowar)</strong> — High-density base, creates hydrophobic matrix when baked</span></div>
+      <div style="display:flex;gap:12px;align-items:center"><span style="font-size:20px">🌾</span><span style="font-size:13px;color:rgba(15,26,16,0.7)"><strong>Rice Flour</strong> — Adds structural rigidity and neutral taste base</span></div>
+      <div style="display:flex;gap:12px;align-items:center"><span style="font-size:20px">🌻</span><span style="font-size:13px;color:rgba(15,26,16,0.7)"><strong>Sunflower Oil</strong> — Natural moisture barrier, no artificial preservatives</span></div>
+      <div style="display:flex;gap:12px;align-items:center"><span style="font-size:20px">✅</span><span style="font-size:13px;color:rgba(15,26,16,0.7)"><strong>FSSAI Lic. No. 10025043001234</strong> — Fully certified and compliant</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="nutrition-label">
+      <div class="nut-header">
+        <h2>Nutrition Facts</h2>
+        <p>8 servings per container</p>
+        <p><strong>Serving size &nbsp;&nbsp;&nbsp;&nbsp; 1 Spoon (10g)</strong></p>
+      </div>
+      <div class="nut-serving">Amount Per Serving</div>
+      <div class="nut-calories">
+        <div>
+          <div class="nut-calories-label">Calories</div>
+          <div style="font-size:11px;color:#555">% Daily Value*</div>
+        </div>
+        <div class="nut-calories-num">35</div>
+      </div>
+      <div class="nut-row thick"><strong>Total Fat 3g</strong><span>0%</span></div>
+      <div class="nut-row indent">Saturated Fat 0g<span>0%</span></div>
+      <div class="nut-row indent">Trans Fat 0g<span></span></div>
+      <div class="nut-row"><strong>Cholesterol</strong> 0mg<span>0%</span></div>
+      <div class="nut-row"><strong>Sodium</strong> 10mg<span>1%</span></div>
+      <div class="nut-row thick"><strong>Total Carbohydrate</strong> 10g<span>2%</span></div>
+      <div class="nut-row indent">Dietary Fiber 1g<span>0%</span></div>
+      <div class="nut-row indent">Total Sugars 2g<span></span></div>
+      <div class="nut-row indent" style="padding-left:48px">Includes 0g Added Sugars<span>0%</span></div>
+      <div class="nut-row thick"><strong>Protein</strong> 1g<span></span></div>
+      <div class="nut-row">Vitamin D 0mcg<span>0%</span></div>
+      <div class="nut-row">Calcium 2mg<span>4%</span></div>
+      <div class="nut-row">Iron 7mg<span>8%</span></div>
+      <div class="nut-row thick">Potassium 100mg<span>4%</span></div>
+      <div class="nut-footer">*The % Daily Value tells you how much a nutrient in a serving contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.</div>
+      <div class="nut-ingredients"><strong>INGREDIENTS:</strong> Sorghum Flour (Jowar), Rice Flour, Wheat Flour, Water, Vegetable Oil (Sunflower), Salt, Guar Gum. <strong>CONTAINS: WHEAT.</strong><br><br><strong>MADE IN INDIA</strong> · Krum Foods Pvt. Ltd., Bengaluru</div>
+    </div>
+  </div>
+</section>
+
+<!-- IMAGE DIVIDER 2 — cafe background -->
+<div class="img-divider">
+  <img src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=1600&q=70" alt="Cafe with cutlery"
+    onerror="this.style.background='var(--green)';this.style.display='block'"/>
+  <div class="img-divider-overlay">
+    <div class="img-divider-text">
+      <h2>Why Cafes<br>Pay 10× More.</h2>
+      <p>Cheaper than paying plastic-ban fines. A ₹5 spoon elevates a ₹300 dessert. Elevates experience. Zero waste disposal cost.</p>
+    </div>
+  </div>
+</div>
+
+<!-- WHO WE SERVE -->
+<section id="who">
+  <div class="section-label">Who We Serve</div>
+  <div class="section-title">Built for<br>Everyone.</div>
+  <div class="who-grid">
+    <div class="who-card">
+      <div class="who-num">01</div><span class="who-icon">☕</span>
+      <div class="who-title">Cafes & HORECA</div>
+      <p class="who-desc">Volume pricing from 500 units. Your logo embossed on every handle. Compliance certificate included.</p>
+      <span class="who-tag">Bulk · Custom Branding</span>
+    </div>
+    <div class="who-card">
+      <div class="who-num">02</div><span class="who-icon">🏢</span>
+      <div class="who-title">Corporate B2B</div>
+      <p class="who-desc">Supply cafeteria, events & pantry. Hit your CSR sustainability targets. OEM manufacturing available.</p>
+      <span class="who-tag">B2B · OEM · CSR</span>
+    </div>
+    <div class="who-card">
+      <div class="who-num">03</div><span class="who-icon">🎉</span>
+      <div class="who-title">Events & Weddings</div>
+      <p class="who-desc">Zero cleanup. Custom flavours for your theme. Guests eat the cutlery or it decomposes in 3 days.</p>
+      <span class="who-tag">Events · Weddings</span>
+    </div>
+    <div class="who-card">
+      <div class="who-num">04</div><span class="who-icon">🛒</span>
+      <div class="who-title">Individual Shoppers</div>
+      <p class="who-desc">Party packs on Amazon, Blinkit & Bigbasket. 25, 50 & 100 packs for home desserts and gifting.</p>
+      <span class="who-tag">Retail · D2C · Gifting</span>
+    </div>
+  </div>
+</section>
+
+<!-- SCIENCE -->
+<section id="science">
+  <div class="section-label">The Hard Science</div>
+  <div class="section-title">Materials Science.<br>Not Magic.</div>
+  <p style="font-size:15px;color:rgba(15,26,16,0.6);max-width:520px;line-height:1.8;margin-top:10px">Sorghum creates a hydrophobic matrix when baked at high pressure — water-repelling structure stronger than paper and tastier than wood.</p>
+  <div class="science-grid">
+    <div class="science-card"><div class="science-num">01</div><div class="science-stat">25+ Min</div><div class="science-label">Hot Soup Stable (60°C)</div><p class="science-desc">Stays sturdy in sambar, soup, and curries. Paper dissolves in under 5 min. We last 5× longer.</p></div>
+    <div class="science-card"><div class="science-num">02</div><div class="science-stat">45+ Min</div><div class="science-label">Ice Cream Stable</div><p class="science-desc">High tensile strength to scoop hard frozen desserts without snapping. Zero soggy.</p></div>
+    <div class="science-card"><div class="science-num">03</div><div class="science-stat">3–5 Days</div><div class="science-label">Natural Decomposition</div><p class="science-desc">If not eaten, decomposes naturally. Plastic takes 400 years. We take a long weekend.</p></div>
+    <div class="science-card"><div class="science-num">04</div><div class="science-stat">35 cal</div><div class="science-label">Per Spoon</div><p class="science-desc">Nutritious, vegan, non-GMO. Iron 8% DV, potassium, dietary fibre. A snack after your snack.</p></div>
+    <div class="science-card"><div class="science-num">05</div><div class="science-stat">6 Months</div><div class="science-label">Shelf Life</div><p class="science-desc">Vacuum-sealed. No preservatives. Stays crunchy for 6 months from manufacture date.</p></div>
+    <div class="science-card"><div class="science-num">06</div><div class="science-stat">0 BPA</div><div class="science-label">Zero Toxins</div><p class="science-desc">No leaching. No styrene. Just sorghum flour, rice flour, and sunflower oil.</p></div>
+  </div>
+</section>
+
+<!-- COMPARISON -->
+<section id="comparison">
+  <div class="section-label">Why Krum Wins</div>
+  <div class="section-title">Krum vs<br>Everything Else.</div>
+  <table class="comparison-table">
+    <thead>
+      <tr>
+        <th class="fc">Feature</th>
+        <th class="bc">🧪 Plastic</th>
+        <th class="bc">🪵 Wood</th>
+        <th class="bc">🥤 Paper</th>
+        <th class="kc">🌿 Krum.</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="fc">Sustainability</td><td>400 yrs landfill</td><td>Biodegradable</td><td>Biodegradable</td><td class="kc"><span class="chk">✓</span> Edible or 3-day decompose</td></tr>
+      <tr><td class="fc">Hot Food Durability</td><td><span class="crs">✗</span> Leaches BPA</td><td>Good</td><td><span class="crs">✗</span> 5 mins</td><td class="kc"><span class="chk">✓</span> 25+ minutes stable</td></tr>
+      <tr><td class="fc">Taste / Mouthfeel</td><td>Neutral (toxic)</td><td>Sawdust / Rough</td><td>Paper-like</td><td class="kc"><span class="chk">✓</span> Crunchy & Tasty</td></tr>
+      <tr><td class="fc">Health Safety</td><td><span class="crs">✗</span> Styrene & BPA</td><td><span class="crs">✗</span> Splinter risk</td><td><span class="crs">✗</span> Chemical binders</td><td class="kc"><span class="chk">✓</span> Nutritious & Vegan</td></tr>
+      <tr><td class="fc">Disposal</td><td><span class="crs">✗</span> Landfill/Ocean</td><td>Compost</td><td>Compost</td><td class="kc"><span class="chk">✓</span> Eat it or Compost</td></tr>
+      <tr><td class="fc">India Plastic Ban</td><td><span class="crs">✗</span> Banned</td><td><span class="chk">✓</span></td><td><span class="chk">✓</span></td><td class="kc"><span class="chk">✓</span> 100% Compliant</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- SHOP -->
+<section id="shop">
+  <div class="section-label">Order Now</div>
+  <div class="section-title">Pick Your Pack.</div><br>
+  <div class="shop-tabs">
+    <button class="shop-tab active" onclick="switchTab(this,'retail')">Retail / D2C</button>
+    <button class="shop-tab" onclick="switchTab(this,'bulk')">Bulk / B2B</button>
+    <button class="shop-tab" onclick="switchTab(this,'custom')">Custom Branded</button>
+  </div>
+  <div id="tab-retail" class="shop-grid">
+    <div class="shop-card">
+      <span class="shop-card-icon">📦</span>
+      <div class="shop-card-name">Starter Pack</div>
+      <p class="shop-card-sub">25 edible spoons. Try all flavours. Perfect for home dessert nights.</p>
+      <div class="shop-price">₹149</div><p class="shop-price-note">25 spoons · Mixed flavours · Free delivery</p>
+      <div class="shop-features">
+        <div class="shop-feature">Vanilla, Strawberry, Plain & Cumin</div>
+        <div class="shop-feature">Vacuum sealed · 6 month shelf life</div>
+        <div class="shop-feature">Available on Amazon & Blinkit</div>
+      </div>
+      <button class="shop-btn outline" onclick="addPackToCart('Starter Pack','₹149','📦',149)">Add to Cart</button>
+    </div>
+    <div class="shop-card featured">
+      <div class="featured-badge">Most Popular</div>
+      <span class="shop-card-icon">🎉</span>
+      <div class="shop-card-name">Party Pack</div>
+      <p class="shop-card-sub">100 spoons + 50 straws. For parties, kitty parties & events at home.</p>
+      <div class="shop-price">₹449</div><p class="shop-price-note">150 pieces · Choose your flavour mix</p>
+      <div class="shop-features">
+        <div class="shop-feature">Any 3 flavour mix of your choice</div>
+        <div class="shop-feature">Includes spoons + straws combo</div>
+        <div class="shop-feature">Gift box packaging available</div>
+        <div class="shop-feature">Free delivery across India</div>
+      </div>
+      <button class="shop-btn" onclick="addPackToCart('Party Pack','₹449','🎉',449)">Add to Cart</button>
+    </div>
+    <div class="shop-card">
+      <span class="shop-card-icon">🏠</span>
+      <div class="shop-card-name">Monthly Box</div>
+      <p class="shop-card-sub">200 spoons/month. For eco-conscious households.</p>
+      <div class="shop-price">₹699</div><p class="shop-price-note">200 spoons · Auto-delivered monthly</p>
+      <div class="shop-features">
+        <div class="shop-feature">Subscribe & save 20% every month</div>
+        <div class="shop-feature">Full cutlery set option available</div>
+        <div class="shop-feature">Cancel anytime, no lock-in</div>
+      </div>
+      <button class="shop-btn outline" onclick="addPackToCart('Monthly Box','₹699','🏠',699)">Subscribe</button>
+    </div>
+  </div>
+  <div id="tab-bulk" class="shop-grid" style="display:none">
+    <div class="shop-card">
+      <span class="shop-card-icon">☕</span>
+      <div class="shop-card-name">Café Starter</div>
+      <p class="shop-card-sub">500 units. Ideal for small cafes and QSRs.</p>
+      <div class="shop-price">₹2,250</div><p class="shop-price-note">500 units · ₹4.50/unit</p>
+      <div class="shop-features">
+        <div class="shop-feature">Choose up to 2 flavours</div>
+        <div class="shop-feature">7-day delivery</div>
+        <div class="shop-feature">Dedicated account manager</div>
+      </div>
+      <button class="shop-btn outline" onclick="scrollToContact('Café Starter — 500 units')">Enquire Now</button>
+    </div>
+    <div class="shop-card featured">
+      <div class="featured-badge">Best Value</div>
+      <span class="shop-card-icon">🏨</span>
+      <div class="shop-card-name">HORECA Pack</div>
+      <p class="shop-card-sub">5,000 units for hotels, restaurants & cafeterias.</p>
+      <div class="shop-price">₹18,000</div><p class="shop-price-note">5,000 units · ₹3.60/unit</p>
+      <div class="shop-features">
+        <div class="shop-feature">Up to 4 flavours, any mix ratio</div>
+        <div class="shop-feature">Monthly replenishment available</div>
+        <div class="shop-feature">Compliance certificate included</div>
+      </div>
+      <button class="shop-btn" onclick="scrollToContact('HORECA Pack — 5000 units')">Enquire Now</button>
+    </div>
+    <div class="shop-card">
+      <span class="shop-card-icon">🏭</span>
+      <div class="shop-card-name">Enterprise</div>
+      <p class="shop-card-sub">10,000+ units. Custom pricing for large chains.</p>
+      <div class="shop-price">Custom</div><p class="shop-price-note">10,000+ units · Best per-unit pricing</p>
+      <div class="shop-features">
+        <div class="shop-feature">OEM & white-label available</div>
+        <div class="shop-feature">Logo embossing on every spoon</div>
+        <div class="shop-feature">Direct factory pricing</div>
+      </div>
+      <button class="shop-btn outline" onclick="scrollToContact('Enterprise — 10000+ units')">Get Quote</button>
+    </div>
+  </div>
+  <div id="tab-custom" class="shop-grid" style="display:none">
+    <div class="shop-card">
+      <span class="shop-card-icon">🎨</span>
+      <div class="shop-card-name">Branded Spoons</div>
+      <p class="shop-card-sub">Your café logo embossed on every handle.</p>
+      <div class="shop-price">+15%</div><p class="shop-price-note">Premium over standard bulk pricing</p>
+      <div class="shop-features">
+        <div class="shop-feature">Logo embossing on handle</div>
+        <div class="shop-feature">Min 1,000 units per design</div>
+      </div>
+      <button class="shop-btn outline" onclick="scrollToContact('Custom Branded Spoons')">Get Quote</button>
+    </div>
+    <div class="shop-card featured">
+      <div class="featured-badge">🔥 Popular</div>
+      <span class="shop-card-icon">💍</span>
+      <div class="shop-card-name">Wedding Pack</div>
+      <p class="shop-card-sub">Custom flavour, packaging & couple name embossed.</p>
+      <div class="shop-price">₹8/pc</div><p class="shop-price-note">Min 200 pcs · 7-day lead time</p>
+      <div class="shop-features">
+        <div class="shop-feature">Custom flavour to match your menu</div>
+        <div class="shop-feature">Personalised packaging message</div>
+        <div class="shop-feature">Couple name embossed</div>
+      </div>
+      <button class="shop-btn" onclick="scrollToContact('Wedding Custom Pack')">Plan My Order</button>
+    </div>
+    <div class="shop-card">
+      <span class="shop-card-icon">🎁</span>
+      <div class="shop-card-name">Corporate Gift Box</div>
+      <p class="shop-card-sub">Sustainable gifting for clients & employees.</p>
+      <div class="shop-price">₹299</div><p class="shop-price-note">Per gift box · Min 50 boxes</p>
+      <div class="shop-features">
+        <div class="shop-feature">Premium kraft box with ribbon</div>
+        <div class="shop-feature">12 spoons + 6 straws per box</div>
+        <div class="shop-feature">Custom insert card printing</div>
+      </div>
+      <button class="shop-btn outline" onclick="addPackToCart('Corporate Gift Box','₹299','🎁',299)">Add to Cart</button>
+    </div>
+  </div>
+</section>
+
+<!-- MISSION -->
+<section id="mission">
+  <div class="mission-bg">2030</div>
+  <div class="mission-content">
+    <div class="section-label">Our Mission</div>
+    <p class="mission-quote">"We don't just want to sell spoons.<br>We want to change the behaviour of<br><em>an entire generation.</em>"</p>
+    <p style="font-size:14px;color:rgba(232,213,184,0.5);line-height:1.8;max-width:560px;margin:0 auto">By 2030, Krum aims to remove 100 million plastic utensils from India's landfills. Manufactured in Bengaluru. Sourced from North Karnataka farmers.</p>
+    <div class="mission-stats">
+      <div class="m-stat"><div class="m-stat-num">100M</div><div class="m-stat-label">Plastic pieces to remove</div></div>
+      <div class="m-stat"><div class="m-stat-num">₹60L</div><div class="m-stat-label">Year 1 Revenue Target</div></div>
+      <div class="m-stat"><div class="m-stat-num">11.5%</div><div class="m-stat-label">Market CAGR to 2030</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div>
+    <div class="section-label">Get In Touch</div>
+    <div class="section-title">Let's Talk<br>Business.</div>
+    <p class="contact-sub">Whether you're a café owner, event planner, or someone who just wants to eat their spoon — we'd love to hear from you.</p>
+    <div class="contact-info">
+      <div class="contact-item"><div class="contact-item-icon">📞</div><div><div class="contact-item-label">Phone</div><div class="contact-item-val">1800 800 300</div></div></div>
+      <div class="contact-item"><div class="contact-item-icon">✉️</div><div><div class="contact-item-label">Email</div><div class="contact-item-val">connect@krum.com</div></div></div>
+      <div class="contact-item"><div class="contact-item-icon">📍</div><div><div class="contact-item-label">Location</div><div class="contact-item-val">Indiranagar 100ft Road, Bengaluru 560038</div></div></div>
+    </div>
+    <!-- Social Links -->
+    <div style="margin-top:28px">
+      <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(15,26,16,0.4);margin-bottom:12px">Follow Us</div>
+      <div class="social-links">
+        <a href="https://instagram.com" target="_blank" class="social-link" title="Instagram">📸</a>
+        <a href="https://facebook.com" target="_blank" class="social-link" title="Facebook">👥</a>
+        <a href="https://twitter.com" target="_blank" class="social-link" title="Twitter/X">🐦</a>
+        <a href="https://linkedin.com" target="_blank" class="social-link" title="LinkedIn">💼</a>
+        <a href="https://youtube.com" target="_blank" class="social-link" title="YouTube">▶️</a>
+        <a href="https://wa.me/18008300" target="_blank" class="social-link" title="WhatsApp">💬</a>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="contact-form">
+      <div class="form-row">
+        <div class="form-group"><label>Your Name</label><input type="text" placeholder="Ananya Sharma"></div>
+        <div class="form-group"><label>Phone Number</label><input type="tel" placeholder="+91 98765 43210"></div>
+      </div>
+      <div class="form-group"><label>Email Address</label><input type="email" placeholder="hello@yourcafe.com"></div>
+      <div class="form-group"><label>I Am A...</label>
+        <select>
+          <option>Individual Customer</option>
+          <option>Café / Restaurant Owner</option>
+          <option>Corporate / B2B Buyer</option>
+          <option>Event Planner / Caterer</option>
+          <option>Distributor / Reseller</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Units Required</label>
+          <select>
+            <option>Less than 100 (Retail)</option><option>100 – 500</option>
+            <option>500 – 5,000</option><option>5,000 – 10,000</option><option>10,000+ (Enterprise)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Product Interest</label>
+          <select>
+            <option>Edible Spoons</option><option>Full Cutlery Set</option>
+            <option>Edible Cups</option><option>Straws & Chopsticks</option><option>All Products</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label>Message (Optional)</label><textarea placeholder="Tell us about your requirements, custom flavour preferences, event date, etc." id="enquiryMsg"></textarea></div>
+      <button class="form-submit" onclick="submitForm()">Send Enquiry →</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-top">
+    <div class="footer-brand">
+      <svg viewBox="0 0 200 55" fill="none" xmlns="http://www.w3.org/2000/svg" style="height:40px">
+        <text x="0" y="44" font-family="'Bebas Neue', sans-serif" font-size="52" fill="#c8a97e" letter-spacing="2">Kr</text>
+        <circle cx="103" cy="28" r="9" fill="#8fb87a"/>
+        <text x="113" y="44" font-family="'Bebas Neue', sans-serif" font-size="52" fill="#c8a97e" letter-spacing="2">m.</text>
+      </svg>
+      <p>Stir it. Sip it. Krum it. Don't Waste It. Taste It.<br><br>India's first high-performance edible cutlery — made from sorghum in Bengaluru. FSSAI certified. 100% vegan. Zero waste.</p>
+      <div class="social-links" style="margin-top:16px">
+        <a href="https://instagram.com" target="_blank" class="social-link">📸</a>
+        <a href="https://facebook.com" target="_blank" class="social-link">👥</a>
+        <a href="https://twitter.com" target="_blank" class="social-link">🐦</a>
+        <a href="https://linkedin.com" target="_blank" class="social-link">💼</a>
+        <a href="https://wa.me/18008300" target="_blank" class="social-link">💬</a>
+      </div>
+    </div>
+    <div>
+      <div class="footer-col-title">Products</div>
+      <ul class="footer-links">
+        <li><a href="#products">Edible Spoons</a></li>
+        <li><a href="#products">Cutlery Sets</a></li>
+        <li><a href="#products">Edible Cups</a></li>
+        <li><a href="#products">Straws & Chopsticks</a></li>
+        <li><a href="#shop">Party Packs</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">For Business</div>
+      <ul class="footer-links">
+        <li><a href="#who">Cafes & HORECA</a></li>
+        <li><a href="#who">Corporate B2B</a></li>
+        <li><a href="#who">Events & Weddings</a></li>
+        <li><a href="#shop">Custom Branding</a></li>
+        <li><a href="#contact">Get a Quote</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Company</div>
+      <ul class="footer-links">
+        <li><a href="#" onclick="openAbout()">About Us</a></li>
+        <li><a href="#mission">Our Mission</a></li>
+        <li><a href="#science">The Science</a></li>
+        <li><a href="#nutrition">Nutrition Info</a></li>
+        <li><a href="#contact">Contact Us</a></li>
+        <li><a href="https://amazon.in" target="_blank">Buy on Amazon →</a></li>
+        <li><a href="https://blinkit.com" target="_blank">Buy on Blinkit →</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2026 Krum Foods Pvt. Ltd. · Bengaluru, Karnataka</p>
+    <div class="fssai-badge"><span>FSSAI LIC. 10025043001234</span></div>
+    <p>Manufactured: Plot 123, KIADB, Malur, Kolar, KA-563130</p>
+  </div>
+</footer>
+
+<!-- ABOUT US MODAL -->
+<div id="aboutModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:950;display:none;align-items:center;justify-content:center;padding:20px">
+  <div style="background:var(--dark);border:1px solid rgba(200,169,126,0.2);border-radius:8px;max-width:680px;width:100%;max-height:90vh;overflow-y:auto;padding:48px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px">
+      <div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:8px">About Us</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:52px;color:var(--tan-light);letter-spacing:2px;line-height:1">Our Story.</div>
+      </div>
+      <button onclick="closeAbout()" style="background:rgba(200,169,126,0.1);border:1px solid rgba(200,169,126,0.2);border-radius:50%;width:40px;height:40px;color:var(--tan);font-size:18px;cursor:pointer;flex-shrink:0">✕</button>
+    </div>
+    <p style="font-size:15px;color:rgba(232,213,184,0.75);line-height:1.9;margin-bottom:20px">Krum was born in Bengaluru with a simple but bold idea — what if the spoon you used to finish your dessert could be the dessert itself?</p>
+    <p style="font-size:15px;color:rgba(232,213,184,0.75);line-height:1.9;margin-bottom:20px">We saw 120 billion plastic cutlery pieces being discarded in India every year. Paper dissolved. Wood tasted terrible. Bioplastic was greenwashing. So we went back to basics — to sorghum (jowar), a humble Indian grain — and engineered something extraordinary using materials science.</p>
+    <p style="font-size:15px;color:rgba(232,213,184,0.75);line-height:1.9;margin-bottom:28px">Today, Krum is India's first high-performance edible cutlery brand. We manufacture in Bengaluru, source jowar from North Karnataka farmers, and sell to cafes, restaurants, corporates, event planners, and eco-conscious individuals across India.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;border-top:1px solid rgba(200,169,126,0.1);padding-top:28px">
+      <div><div style="font-family:'Bebas Neue',sans-serif;font-size:40px;color:var(--tan)">2024</div><div style="font-size:11px;color:rgba(232,213,184,0.4);letter-spacing:1px;text-transform:uppercase">Founded</div></div>
+      <div><div style="font-family:'Bebas Neue',sans-serif;font-size:40px;color:var(--tan)">Bengaluru</div><div style="font-size:11px;color:rgba(232,213,184,0.4);letter-spacing:1px;text-transform:uppercase">Headquarters</div></div>
+      <div><div style="font-family:'Bebas Neue',sans-serif;font-size:40px;color:var(--tan)">₹60L</div><div style="font-size:11px;color:rgba(232,213,184,0.4);letter-spacing:1px;text-transform:uppercase">Year 1 Target</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ── CURSOR ──
+const cursor = document.getElementById('cursor');
+const trail = document.getElementById('cursor-trail');
+let mx = 0, my = 0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top = my + 'px';
+});
+document.addEventListener('mousedown', () => document.body.classList.add('clicking'));
+document.addEventListener('mouseup', () => document.body.classList.remove('clicking'));
+document.querySelectorAll('a,button,.product-card,.pack-card,.problem-card,.who-card').forEach(el => {
+  el.addEventListener('mouseenter', () => { document.body.classList.add('hovering'); });
+  el.addEventListener('mouseleave', () => { document.body.classList.remove('hovering'); });
+});
+
+// ── CART STATE ──
+let cart = [];
+
+function addToCart(name, price, icon, numPrice) {
+  const existing = cart.find(i => i.name === name);
+  if (existing) { existing.qty++; }
+  else { cart.push({ name, price, icon, numPrice, qty: 1 }); }
+  renderCart();
+  showToast('✓ ' + name + ' added to cart!');
+  setTimeout(() => toggleCart(true), 300);
+}
+
+function addPackToCart(name, price, icon, numPrice) {
+  addToCart(name, price, icon, numPrice);
+}
+
+function removeFromCart(name) {
+  cart = cart.filter(i => i.name !== name);
+  renderCart();
+}
+
+function changeQty(name, delta) {
+  const item = cart.find(i => i.name === name);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) removeFromCart(name);
+  else renderCart();
+}
+
+function renderCart() {
+  const container = document.getElementById('cartItems');
+  const countEl = document.getElementById('cartCount');
+  const totalEl = document.getElementById('cartTotal');
+  const totalQty = cart.reduce((s, i) => s + i.qty, 0);
+  const totalPrice = cart.reduce((s, i) => s + i.numPrice * i.qty, 0);
+  countEl.textContent = totalQty;
+  totalEl.textContent = '₹' + totalPrice.toFixed(0);
+  if (cart.length === 0) {
+    container.innerHTML = `<div class="cart-empty"><div class="cart-empty-icon">🥄</div><p>Your cart is empty.<br>Add some edible cutlery!</p></div>`;
+    return;
+  }
+  container.innerHTML = cart.map(item => `
+    <div class="cart-item">
+      <div class="cart-item-img">${item.icon}</div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">${item.name}</div>
+        <div class="cart-item-variant">Edible · Vegan · Zero Waste</div>
+        <div class="cart-item-row">
+          <div class="cart-item-price">${item.price}</div>
+          <div class="qty-ctrl">
+            <button class="qty-btn" onclick="changeQty('${item.name}',-1)">−</button>
+            <span class="qty-num">${item.qty}</span>
+            <button class="qty-btn" onclick="changeQty('${item.name}',1)">+</button>
+          </div>
+          <button class="remove-btn" onclick="removeFromCart('${item.name}')">🗑</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleCart(forceOpen) {
+  const drawer = document.getElementById('cartDrawer');
+  const overlay = document.getElementById('cartOverlay');
+  const isOpen = drawer.classList.contains('open');
+  if (forceOpen === true || !isOpen) {
+    drawer.classList.add('open'); overlay.classList.add('open');
+  } else {
+    drawer.classList.remove('open'); overlay.classList.remove('open');
+  }
+}
+
+function checkout() {
+  if (cart.length === 0) { showToast('Add items to your cart first!'); return; }
+  const total = cart.reduce((s,i) => s + i.numPrice * i.qty, 0);
+  showToast('🎉 Order placed! Total: ₹' + total.toFixed(0) + '. We\'ll contact you shortly!');
+  cart = []; renderCart();
+  toggleCart();
+}
+
+// ── TABS ──
+function switchTab(btn, tab) {
+  document.querySelectorAll('.shop-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  ['retail','bulk','custom'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t === tab ? 'grid' : 'none';
+  });
+}
+
+// ── ABOUT ──
+function openAbout() {
+  document.getElementById('aboutModal').style.display = 'flex';
+}
+function closeAbout() {
+  document.getElementById('aboutModal').style.display = 'none';
+}
+document.getElementById('aboutModal').addEventListener('click', function(e) {
+  if (e.target === this) closeAbout();
+});
+
+// ── CONTACT PREFILL ──
+function scrollToContact(subject) {
+  document.getElementById('contact').scrollIntoView({behavior:'smooth'});
+  setTimeout(() => {
+    document.getElementById('enquiryMsg').value = 'I am interested in: ' + subject;
+  }, 600);
+  showToast('📋 Fill the form below for: ' + subject);
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.transform = 'translateY(0)'; t.style.opacity = '1';
+  setTimeout(() => { t.style.transform = 'translateY(80px)'; t.style.opacity = '0'; }, 3000);
+}
+
+function submitForm() {
+  showToast('✓ Enquiry sent! We\'ll call you within 24 hours.');
+}
+
+// ── NAV HIGHLIGHT ──
+const sections = document.querySelectorAll('section[id]');
+window.addEventListener('scroll', () => {
+  let cur = '';
+  sections.forEach(s => { if (window.scrollY >= s.offsetTop - 120) cur = s.id; });
+  document.querySelectorAll('.nav-links a').forEach(a => {
+    a.style.color = a.getAttribute('href') === '#'+cur ? 'var(--tan)' : '';
+  });
+});
+
+// init cart count
+renderCart();
+</script>
+</body>
+</html>
